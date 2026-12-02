@@ -19,16 +19,19 @@ de la Computación, USFQ. Tutor: Daniel Riofrío.
 │   ├── fusion.py           # (E2) fusión por votación 2-de-3 y análisis de acuerdo
 │   ├── explore.py          # (E2) exploración de datos (clases, longitudes, canales)
 │   ├── reporting.py        # (E2) matrices de confusión, curvas y tablas
-│   └── multiseed.py        # (E4) todas las estrategias con 5 semillas + tablas de media ± desviación
+│   ├── multiseed.py        # (E4) todas las estrategias con 5 semillas + tablas de media ± desviación
+│   └── combos.py           # (E5) modalidades solas/pares/trío, similitud coseno y consultas a AstroM3-CLIP
 ├── tests/
 │   ├── test_smoke.py       # prueba con datos SINTÉTICOS (no requiere internet)
 │   ├── test_fusion.py      # (E2) lógica de la votación, con casos armados a mano
 │   ├── test_entregable2.py # (E2) flujo completo con datos SINTÉTICOS
-│   └── test_multiseed.py   # (E4) semillas y pruebas estadísticas con datos SINTÉTICOS
+│   ├── test_multiseed.py   # (E4) semillas y pruebas estadísticas con datos SINTÉTICOS
+│   └── test_combos.py      # (E5) combinaciones, coseno y consultas con datos SINTÉTICOS
 ├── notebooks/
 │   ├── Fase1_Baselines_y_Auditoria.ipynb   # Entregable 1 (ejecutado, con salidas)
 │   ├── Entregable2_Sub50_y_Votacion.ipynb  # Entregable 2 (ejecutar con datos reales)
 │   ├── Entregable4_Semillas_y_Pruebas.ipynb # Entregable 4: 5 semillas y pruebas estadísticas
+│   ├── Entregable5_Modalidades_y_Coseno.ipynb # Entregable 5: combinaciones, coseno y consultas a CLIP
 │   └── build_notebook.py                    # regenera SOLO el notebook del Entregable 1
 ├── embeddings/              # salida del notebook (sección 5); no versionada, ver .gitignore
 ├── requirements.txt          # dependencias para correr src/, tests/ y el notebook
@@ -104,6 +107,13 @@ de estrategias, una prueba t pareada entre semillas (con corrección de Holm) y
 una prueba de permutación pareada dentro de cada semilla. Cada semilla se guarda
 en un json, así que si la sesión se cae se puede volver a correr sin perder lo
 calculado. La lógica se prueba antes con `python tests/test_multiseed.py`.
+
+**6. Modalidades, coseno y consultas a AstroM3-CLIP (E5).**
+`notebooks/Entregable5_Modalidades_y_Coseno.ipynb` usa las mismas semillas y la
+misma partición que el E4. Con los embeddings propios y con los de AstroM3-CLIP
+prueba las modalidades solas, por pares y las tres, cada una con un MLP y con
+similitud coseno (centroide y kNN). Para CLIP además consulta con una modalidad
+contra otra y mide qué tan alineadas están. Se prueba con `python tests/test_combos.py`.
 
 
 ## Semilla: no cambiar sin volver a auditar
