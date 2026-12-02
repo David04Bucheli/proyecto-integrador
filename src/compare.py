@@ -4,6 +4,7 @@ from typing import Dict, Optional
 
 import numpy as np
 import pandas as pd
+from scipy import stats
 from sklearn.metrics import accuracy_score, f1_score
 
 from . import config
@@ -89,3 +90,68 @@ def plot_strategy_bars(table: pd.DataFrame, column: str = "macro-F1 (test)", pat
 def slug(text: str) -> str:
     ascii_text = unicodedata.normalize("NFKD", text).encode("ascii", "ignore").decode().lower()
     return re.sub(r"[^a-z0-9]+", "_", ascii_text).strip("_")
+
+
+# ---------------- pruebas de hipótesis (E4)
+
+#mismo macro-F1 que macro_f1() pero con numpy, porque la permutación lo calcula miles de veces y sklearn es lento.
+#una predicción -1 (abstención de la votación) cuenta como error, igual que en sklearn con labels=LABELS
+def fast_macro_f1(y_true, y_pred, n_classes: int = config.NUM_CLASSES) -> float:
+    y = np.asarray(y_true, dtype=np.int64)
+    p = np.asarray(y_pred, dtype=np.int64)
+    p = np.where((p >= 0) & (p < n_classes), p, n_classes)
+    cm = np.bincount(y * (n_classes + 1) + p, minlength=n_classes * (n_classes + 1)).reshape(n_classes, n_classes + 1)
+    tp = np.diag(cm[:, :n_classes]).astype(float)
+    fp = cm[:, :n_classes].sum(axis=0) - tp
+    fn = cm.sum(axis=1) - tp
+    den = 2 * tp + fp + fn
+    f1 = np.divide(2 * tp, den, out=np.zeros_like(tp), where=den > 0)
+    return float(f1.mean())
+
+
+#prueba de permutación pareada para la diferencia de macro-F1 (A - B) sobre los mismos objetos.
+#H0: los dos métodos son intercambiables. Si eso fuera cierto daría igual cuál predicción le asigno a A y cuál a B,
+#así que las intercambio al azar objeto por objeto y cuento cuántas veces sale una diferencia tan grande como la real
+def permutation_test(y_true, pred_a, pred_b, n_perm: int = 10000, seed: int = config.SEED) -> Dict[str, float]:
+    y, a, b = (np.asarray(v) for v in (y_true, pred_a, pred_b))
+    observed = fast_macro_f1(y, a) - fast_macro_f1(y, b)
+    rng = np.random.default_rng(seed)
+    differ = a != b   # donde predicen lo mismo el intercambio no cambia nada
+    count = 0
+    for _ in range(n_perm):
+        swap = differ & (rng.random(len(y)) < 0.5)
+        delta = fast_macro_f1(y, np.where(swap, b, a)) - fast_macro_f1(y, np.where(swap, a, b))
+        if abs(delta) >= abs(observed) - 1e-12:
+            count += 1
+    # el +1 es para no reportar p = 0 con un número finito de permutaciones
+    return {"delta_macro_f1": observed, "p_value": (count + 1) / (n_perm + 1), "n_perm": n_perm}
+
+
+#t de student pareada sobre las diferencias por semilla. H0: la diferencia media es 0
+def paired_t(deltas) -> Dict[str, float]:
+    d = np.asarray(deltas, dtype=float)
+    n = len(d)
+    if n < 2:
+        return {"n": n, "mean": float(d.mean()) if n else float("nan"), "sd": float("nan"),
+                "ci95": (float("nan"), float("nan")), "t": float("nan"), "p_value": float("nan")}
+    sd = float(d.std(ddof=1))
+    half = float(stats.t.ppf(0.975, n - 1) * sd / np.sqrt(n))
+    if sd > 0:
+        t = float(d.mean() / (sd / np.sqrt(n)))
+        p = float(2 * stats.t.sf(abs(t), n - 1))
+    else:
+        # todas las semillas dieron exactamente la misma diferencia
+        t, p = (float("inf"), 0.0) if d.mean() != 0 else (0.0, 1.0)
+    return {"n": n, "mean": float(d.mean()), "sd": sd, "ci95": (float(d.mean()) - half, float(d.mean()) + half),
+            "t": t, "p_value": p}
+
+
+#corrección de holm-bonferroni: al comparar varios pares a la vez alguno puede salir significativo por suerte
+def holm(p_values: Dict[str, float]) -> Dict[str, float]:
+    items = sorted(p_values.items(), key=lambda kv: kv[1])
+    m = len(items)
+    out, running = {}, 0.0
+    for i, (k, p) in enumerate(items):
+        running = max(running, min(1.0, (m - i) * p))
+        out[k] = running
+    return out

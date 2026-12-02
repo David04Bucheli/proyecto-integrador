@@ -18,14 +18,17 @@ de la Computación, USFQ. Tutor: Daniel Riofrío.
 │   ├── runs.py             # (E2) entrenamiento con checkpoints, probabilidades, guardado
 │   ├── fusion.py           # (E2) fusión por votación 2-de-3 y análisis de acuerdo
 │   ├── explore.py          # (E2) exploración de datos (clases, longitudes, canales)
-│   └── reporting.py        # (E2) matrices de confusión, curvas y tablas
+│   ├── reporting.py        # (E2) matrices de confusión, curvas y tablas
+│   └── multiseed.py        # (E4) todas las estrategias con 5 semillas + tablas de media ± desviación
 ├── tests/
 │   ├── test_smoke.py       # prueba con datos SINTÉTICOS (no requiere internet)
 │   ├── test_fusion.py      # (E2) lógica de la votación, con casos armados a mano
-│   └── test_entregable2.py # (E2) flujo completo con datos SINTÉTICOS
+│   ├── test_entregable2.py # (E2) flujo completo con datos SINTÉTICOS
+│   └── test_multiseed.py   # (E4) semillas y pruebas estadísticas con datos SINTÉTICOS
 ├── notebooks/
 │   ├── Fase1_Baselines_y_Auditoria.ipynb   # Entregable 1 (ejecutado, con salidas)
 │   ├── Entregable2_Sub50_y_Votacion.ipynb  # Entregable 2 (ejecutar con datos reales)
+│   ├── Entregable4_Semillas_y_Pruebas.ipynb # Entregable 4: 5 semillas y pruebas estadísticas
 │   └── build_notebook.py                    # regenera SOLO el notebook del Entregable 1
 ├── embeddings/              # salida del notebook (sección 5); no versionada, ver .gitignore
 ├── requirements.txt          # dependencias para correr src/, tests/ y el notebook
@@ -92,6 +95,15 @@ generalización `sub10 → sub50`, el entrenamiento formal sobre `sub50`, y la
 extracción de embeddings. El propio notebook escribe los archivos de `src/`
 en el entorno de ejecución (celdas `%%writefile`), así que no hace falta
 subir la carpeta por separado a Colab.
+
+**5. Varias semillas y pruebas estadísticas (E4).**
+`notebooks/Entregable4_Semillas_y_Pruebas.ipynb` repite todas las estrategias
+con las semillas de entrenamiento 42 a 46 sobre la misma partición `sub50_42`,
+en una sola sesión de Colab con GPU. Reporta media ± desviación y, para cada par
+de estrategias, una prueba t pareada entre semillas (con corrección de Holm) y
+una prueba de permutación pareada dentro de cada semilla. Cada semilla se guarda
+en un json, así que si la sesión se cae se puede volver a correr sin perder lo
+calculado. La lógica se prueba antes con `python tests/test_multiseed.py`.
 
 
 ## Semilla: no cambiar sin volver a auditar
